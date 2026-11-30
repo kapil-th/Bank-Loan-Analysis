@@ -1,0 +1,585 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bank Loan Analytics | Portfolio Intelligence</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+:root {
+--bg:#0b1220;--panel:#111c2e;--panel2:#16243a;
+--line:#26364e;--text:#e8eef8;--muted:#91a2bb;
+--blue:#55a6ff;--cyan:#45d4d0;--green:#35c98b;
+--red:#ff6b78;--amber:#f4bd55;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,Segoe UI,Arial,sans-serif}
+.layout{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+.sidebar{background:#0e1929;border-right:1px solid var(--line);padding:26px 18px;position:sticky;top:0;height:100vh}
+.brand{font-size:17px;font-weight:800;margin:0 0 6px}
+.brand span{color:var(--cyan)}
+.subbrand{color:var(--muted);font-size:11px;margin-bottom:35px}
+.navlabel{color:#6f819b;font-size:10px;text-transform:uppercase;letter-spacing:1.5px;margin:20px 10px 9px}
+.nav button{width:100%;border:0;background:transparent;color:#aebbd0;text-align:left;padding:12px;border-radius:9px;margin:3px 0;cursor:pointer;font-size:13px}
+.nav button.active,.nav button:hover{background:#1a2b43;color:white}
+main{padding:28px 32px;max-width:1600px;width:100%;margin:auto}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:26px}
+.eyebrow{color:var(--cyan);font-size:11px;text-transform:uppercase;letter-spacing:1.7px;font-weight:700}
+.top h1{font-size:26px;margin:5px 0 0}
+.top-right{display:flex;gap:10px;align-items:center}
+.pill{border:1px solid var(--line);border-radius:30px;padding:8px 12px;color:var(--muted);font-size:12px}
+.btn{background:var(--blue);color:#061323;border:0;padding:10px 14px;border-radius:8px;font-weight:700;cursor:pointer}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn.secondary{background:#20344e;color:var(--text);border:1px solid var(--line)}
+input,select{background:#0c1727;border:1px solid var(--line);color:var(--text);padding:10px;border-radius:8px;min-width:130px}
+.filters{display:flex;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);padding:14px;border-radius:12px;margin-bottom:18px}
+.filters label{color:var(--muted);font-size:11px;display:flex;flex-direction:column;gap:5px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px}
+.kpi{padding:17px}
+.kpi .name{color:var(--muted);font-size:12px}
+.kpi .value{font-size:25px;font-weight:750;margin:8px 0 2px;letter-spacing:-.5px}
+.kpi .hint{font-size:11px;color:#70849f}
+.section-title{display:flex;justify-content:space-between;align-items:center;margin:26px 0 12px}
+.section-title h2{font-size:15px;margin:0}
+.section-title span{font-size:11px;color:var(--muted)}
+.charts{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:14px}
+.panel{padding:17px;min-height:300px}
+.panel h3{font-size:13px;margin:0 0 15px}
+.chart-wrap{height:235px;position:relative}
+.wide{grid-column:span 2}
+.table-panel{margin-top:15px;overflow:hidden}
+.table-head{padding:16px 18px;display:flex;justify-content:space-between;align-items:center}
+.table-wrap{overflow:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+th,td{padding:12px 16px;text-align:left;border-top:1px solid var(--line);font-size:12px}
+th{color:var(--muted);font-weight:600;background:#101a2a}
+td{color:#d7e1ef}
+.status{padding:4px 8px;border-radius:20px;font-size:10px;background:#20344e}
+.status.bad{color:#ff9aa3;background:#3b202d}
+.status.good{color:#7ce0b6;background:#15372f}
+.uploadbox{border:1px dashed #45617f;border-radius:12px;padding:22px;text-align:center;background:#101b2c;color:var(--muted)}
+.uploadbox input{margin:10px auto;display:block}
+.notice{color:var(--muted);font-size:12px;margin-top:12px}
+.error{color:#ff9aa3}
+.success{color:#7ce0b6}
+.page{display:none}
+.page.active{display:block}
+.empty{color:var(--muted);padding:30px;text-align:center}
+.footer{color:#647893;font-size:11px;margin:25px 0}
+@media(max-width:1100px){
+.grid{grid-template-columns:repeat(2,1fr)}
+.charts{grid-template-columns:1fr 1fr}
+.wide{grid-column:span 2}
+}
+@media(max-width:720px){
+.layout{grid-template-columns:1fr}
+.sidebar{position:relative;height:auto;padding:15px}
+.subbrand,.navlabel{display:none}
+.nav{display:flex;overflow:auto;gap:5px}
+.nav button{white-space:nowrap;width:auto}
+.grid{grid-template-columns:1fr 1fr}
+main{padding:18px}
+.top{align-items:flex-start;flex-direction:column}
+.charts{grid-template-columns:1fr}
+.wide{grid-column:span 1}
+}
+@media(max-width:430px){
+.grid{grid-template-columns:1fr}
+.kpi .value{font-size:22px}
+}
+</style>
+</head>
+
+<body>
+<div class="layout">
+
+<aside class="sidebar">
+<div class="brand">LOAN<span>IQ</span></div>
+<div class="subbrand">BANKING PORTFOLIO INTELLIGENCE</div>
+<div class="navlabel">Workspace</div>
+
+<nav class="nav">
+<button class="active" data-page="overview">▦ &nbsp; Overview</button>
+<button data-page="loans">▤ &nbsp; Loan Analysis</button>
+<button data-page="risk">◈ &nbsp; Risk Analysis</button>
+<button data-page="upload">⇧ &nbsp; Import Data</button>
+</nav>
+
+<div class="navlabel">Data source</div>
+<div class="notice">CSV files + MySQL<br>Powered by Python / Flask</div>
+</aside>
+
+<main>
+<header class="top">
+<div>
+<div class="eyebrow">Portfolio intelligence / 2026</div>
+<h1 id="pageTitle">Executive Overview</h1>
+</div>
+<div class="top-right">
+<span class="pill" id="dataStatus">Checking data...</span>
+<button class="btn secondary" id="refreshBtn">↻ Refresh</button>
+</div>
+</header>
+
+<section class="page active" id="overview">
+
+<div class="filters">
+<label>Loan Grade<select id="gradeFilter"><option value="">All grades</option></select></label>
+<label>Loan Status<select id="statusFilter"><option value="">All statuses</option></select></label>
+<label>Purpose<select id="purposeFilter"><option value="">All purposes</option></select></label>
+<label>State<select id="stateFilter"><option value="">All states</option></select></label>
+<button class="btn secondary" id="resetFilters" style="align-self:end">Reset filters</button>
+</div>
+
+<div class="grid">
+<div class="card kpi"><div class="name">Loan Applications</div><div class="value" id="kpiApplications">—</div><div class="hint">Distinct loan records</div></div>
+<div class="card kpi"><div class="name">Total Funded</div><div class="value" id="kpiFunded">—</div><div class="hint">Original funded principal</div></div>
+<div class="card kpi"><div class="name">Amount Received</div><div class="value" id="kpiReceived">—</div><div class="hint">Payments recorded</div></div>
+<div class="card kpi"><div class="name">Average Interest Rate</div><div class="value" id="kpiRate">—</div><div class="hint">Across filtered loans</div></div>
+<div class="card kpi"><div class="name">Average DTI</div><div class="value" id="kpiDti">—</div><div class="hint">Debt-to-income ratio</div></div>
+<div class="card kpi"><div class="name">Fully Paid</div><div class="value" id="kpiPaid">—</div><div class="hint">Loan status: Fully Paid</div></div>
+<div class="card kpi"><div class="name">Current Loans</div><div class="value" id="kpiCurrent">—</div><div class="hint">Loan status: Current</div></div>
+<div class="card kpi"><div class="name">Charged Off</div><div class="value" id="kpiCharged">—</div><div class="hint">Loan status: Charged Off</div></div>
+</div>
+
+<div class="section-title"><h2>Portfolio performance</h2><span>Values update with filters</span></div>
+
+<div class="charts">
+<div class="panel wide"><h3>Monthly loan applications</h3><div class="chart-wrap"><canvas id="monthlyChart"></canvas></div></div>
+<div class="panel"><h3>Loan status distribution</h3><div class="chart-wrap"><canvas id="statusChart"></canvas></div></div>
+<div class="panel"><h3>Loan grade distribution</h3><div class="chart-wrap"><canvas id="gradeChart"></canvas></div></div>
+<div class="panel"><h3>Funded amount by purpose</h3><div class="chart-wrap"><canvas id="purposeChart"></canvas></div></div>
+</div>
+
+<div class="panel table-panel">
+<div class="table-head"><h3>Portfolio insights</h3><span class="pill">Calculated from current data</span></div>
+<div id="insights" class="notice" style="padding:0 18px 18px">Import the two CSV files to generate insights.</div>
+</div>
+</section>
+
+<section class="page" id="loans">
+<div class="section-title"><h2>Loan portfolio breakdown</h2><span>Grouped portfolio metrics</span></div>
+<div class="charts">
+<div class="panel"><h3>Funded amount by grade</h3><div class="chart-wrap"><canvas id="fundedGradeChart"></canvas></div></div>
+<div class="panel"><h3>Loans by home ownership</h3><div class="chart-wrap"><canvas id="homeChart"></canvas></div></div>
+<div class="panel"><h3>Loans by verification</h3><div class="chart-wrap"><canvas id="verificationChart"></canvas></div></div>
+</div>
+
+<div class="panel table-panel">
+<div class="table-head"><h3>Loan records</h3><input id="loanSearch" placeholder="Search loan ID / status"></div>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Loan ID</th><th>Grade</th><th>Purpose</th><th>State</th><th>Loan Amount</th><th>Interest</th><th>Status</th></tr></thead>
+<tbody id="loanRows"><tr><td colspan="7" class="empty">No records loaded.</td></tr></tbody>
+</table>
+</div>
+<div class="table-head">
+<button class="btn secondary" id="prevPage">Previous</button>
+<span id="pageInfo" class="notice">Page 1</span>
+<button class="btn secondary" id="nextPage">Next</button>
+</div>
+</div>
+</section>
+
+<section class="page" id="risk">
+<div class="section-title"><h2>Credit risk analysis</h2><span>Charged-off status is used as the observed default proxy</span></div>
+
+<div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+<div class="card kpi"><div class="name">Overall charged-off rate</div><div class="value" id="riskRate">—</div><div class="hint">Charged-off / all loans</div></div>
+<div class="card kpi"><div class="name">Charged-off funded amount</div><div class="value" id="riskAmount">—</div><div class="hint">Principal on charged-off loans</div></div>
+<div class="card kpi"><div class="name">Top risk grade</div><div class="value" id="riskGrade">—</div><div class="hint">Highest observed charged-off rate</div></div>
+</div>
+
+<div class="charts" style="margin-top:14px">
+<div class="panel"><h3>Charged-off rate by grade</h3><div class="chart-wrap"><canvas id="riskGradeChart"></canvas></div></div>
+<div class="panel"><h3>Charged-off rate by verification</h3><div class="chart-wrap"><canvas id="riskVerifyChart"></canvas></div></div>
+<div class="panel"><h3>Charged-off amount by purpose</h3><div class="chart-wrap"><canvas id="riskPurposeChart"></canvas></div></div>
+</div>
+
+<p class="notice">Observed differences are correlations, not proof of causation.</p>
+</section>
+
+<section class="page" id="upload">
+<div class="section-title"><h2>Import loan datasets</h2><span>Upload the two source CSV files</span></div>
+
+<div class="panel" style="max-width:760px">
+<p class="notice">Select both CSV files. The backend validates, cleans, joins and stores your records in MySQL when configured.</p>
+
+<div class="uploadbox">
+<strong>Loan details — finance_1.csv</strong>
+<input type="file" id="file1" accept=".csv,text/csv">
+</div>
+
+<div class="uploadbox" style="margin-top:12px">
+<strong>Repayment details — finance_2.csv</strong>
+<input type="file" id="file2" accept=".csv,text/csv">
+</div>
+
+<button class="btn" id="uploadBtn" style="margin-top:16px">Upload and process datasets</button>
+<div id="uploadMessage" class="notice" aria-live="polite"></div>
+</div>
+</section>
+
+<div class="footer">Bank Loan Analytics • Python + Flask • MySQL • Chart.js</div>
+</main>
+</div>
+
+<script>
+// IMPORTANT: Flask backend address
+const API = 'http://127.0.0.1:5000';
+
+const charts = {};
+let currentPage = 1;
+let currentFilters = {};
+let searchTimer;
+
+const money = v => v == null ? '—' :
+new Intl.NumberFormat('en-US',{
+style:'currency',currency:'USD',
+maximumFractionDigits:1,
+notation:Math.abs(Number(v))>=1e6?'compact':'standard'
+}).format(Number(v));
+
+const num = v => v == null ? '—' :
+Number(v).toLocaleString('en-US',{maximumFractionDigits:2});
+
+function escapeHTML(s){
+return String(s ?? '').replace(/[&<>"']/g,c=>({
+'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+}[c]));
+}
+
+function escapeAttr(s){return escapeHTML(s);}
+
+// Central API request handler
+async function apiRequest(url, options = {}) {
+const response = await fetch(`${API}${url}`, {
+...options
+});
+
+const contentType = response.headers.get('content-type') || '';
+let data;
+
+if(contentType.includes('application/json')){
+data = await response.json();
+}else{
+const message = await response.text();
+throw new Error(
+`Server returned a non-JSON response (${response.status}). ${message.slice(0,200)}`
+);
+}
+
+if(!response.ok){
+throw new Error(data.error || data.message || `HTTP ${response.status}`);
+}
+
+return data;
+}
+
+async function getJSON(url){
+return apiRequest(url);
+}
+
+function chart(id,type,labels=[],values=[],label,extra={}){
+if(charts[id]) charts[id].destroy();
+
+const canvas = document.getElementById(id);
+if(!canvas) return;
+
+charts[id] = new Chart(canvas,{
+type,
+data:{
+labels,
+datasets:[{
+label,
+data:values,
+backgroundColor:type==='line'
+?'rgba(69,212,208,.16)'
+:['#55a6ff','#45d4d0','#35c98b','#f4bd55','#ff6b78','#9c8cff','#6c88a8'],
+borderColor:type==='line'?'#45d4d0':'#55a6ff',
+borderWidth:2,
+tension:.35,
+fill:type==='line'
+}]
+},
+options:{
+responsive:true,
+maintainAspectRatio:false,
+plugins:{
+legend:{labels:{color:'#aebbd0',boxWidth:10,font:{size:10}}}
+},
+scales:type==='doughnut'||type==='pie'?{}:{
+x:{ticks:{color:'#91a2bb'},grid:{color:'rgba(145,162,187,.08)'}},
+y:{ticks:{color:'#91a2bb'},grid:{color:'rgba(145,162,187,.08)'}}
+},
+...extra
+}
+});
+}
+
+function filtersQuery(){
+const params = new URLSearchParams();
+for(const [key,value] of Object.entries(currentFilters)){
+if(value) params.set(key,value);
+}
+return params.toString();
+}
+
+function fillSelect(id,values){
+const el = document.getElementById(id);
+const old = el.value;
+const first = el.options[0].outerHTML;
+
+el.innerHTML = first +
+(values||[]).map(v =>
+'<option value="'+escapeAttr(v)+'">'+escapeHTML(v)+'</option>'
+).join('');
+
+el.value = old;
+}
+
+async function loadDashboard(){
+try{
+const query = filtersQuery();
+const d = await getJSON('/api/dashboard?' + query);
+
+document.getElementById('dataStatus').textContent =
+d.loaded ? 'Data connected' : 'No dataset loaded';
+
+const k = d.kpis || {};
+
+document.getElementById('kpiApplications').textContent = num(k.applications);
+document.getElementById('kpiFunded').textContent = money(k.funded_amount);
+document.getElementById('kpiReceived').textContent = money(k.amount_received);
+document.getElementById('kpiRate').textContent =
+k.avg_interest_rate == null ? '—' : num(k.avg_interest_rate)+'%';
+document.getElementById('kpiDti').textContent =
+k.avg_dti == null ? '—' : num(k.avg_dti);
+document.getElementById('kpiPaid').textContent = num(k.fully_paid);
+document.getElementById('kpiCurrent').textContent = num(k.current);
+document.getElementById('kpiCharged').textContent = num(k.charged_off);
+
+const c = d.charts || {};
+
+chart('monthlyChart','line',c.monthly?.labels,c.monthly?.values,'Applications');
+chart('statusChart','doughnut',c.status?.labels,c.status?.values,'Loans');
+chart('gradeChart','bar',c.grade?.labels,c.grade?.values,'Loans');
+chart('purposeChart','bar',c.purpose?.labels,c.purpose?.values,'Funded amount');
+
+const f = d.filters || {};
+fillSelect('gradeFilter',f.grades);
+fillSelect('statusFilter',f.statuses);
+fillSelect('purposeFilter',f.purposes);
+fillSelect('stateFilter',f.states);
+
+document.getElementById('insights').innerHTML =
+(d.insights||[]).map(x=>'<p>• '+escapeHTML(x)+'</p>').join('')
+|| 'Import data to generate insights.';
+
+await loadLoans();
+await loadRisk();
+await loadLoanBreakdowns();
+
+}catch(e){
+document.getElementById('dataStatus').textContent='API unavailable';
+document.getElementById('insights').innerHTML =
+'<p class="error">'+escapeHTML(e.message)+'</p>';
+console.error('Dashboard error:',e);
+}
+}
+
+async function loadLoans(){
+const params = new URLSearchParams({
+...currentFilters,
+page:currentPage,
+per_page:10,
+search:document.getElementById('loanSearch').value
+});
+
+try{
+const d = await getJSON('/api/loans?' + params);
+
+const rows = d.rows || [];
+
+document.getElementById('loanRows').innerHTML = rows.length
+? rows.map(r=>`
+<tr>
+<td>${escapeHTML(r.id)}</td>
+<td>${escapeHTML(r.grade||'—')}</td>
+<td>${escapeHTML(r.purpose||'—')}</td>
+<td>${escapeHTML(r.state||'—')}</td>
+<td>${money(r.loan_amount)}</td>
+<td>${r.interest_rate==null?'—':num(r.interest_rate)+'%'}</td>
+<td><span class="status ${
+r.status==='Charged Off'?'bad':
+r.status==='Fully Paid'?'good':''
+}">${escapeHTML(r.status||'—')}</span></td>
+</tr>`).join('')
+: '<tr><td colspan="7" class="empty">No matching records.</td></tr>';
+
+document.getElementById('pageInfo').textContent =
+`Page ${d.page} of ${d.pages} • ${num(d.total)} records`;
+
+document.getElementById('prevPage').disabled = currentPage <= 1;
+document.getElementById('nextPage').disabled = currentPage >= (d.pages || 1);
+
+}catch(e){
+console.error('Loan loading error:',e);
+}
+}
+
+async function loadRisk(){
+try{
+const d = await getJSON('/api/risk?' + filtersQuery());
+
+document.getElementById('riskRate').textContent =
+d.overall_rate==null?'—':num(d.overall_rate)+'%';
+
+document.getElementById('riskAmount').textContent = money(d.charged_off_amount);
+document.getElementById('riskGrade').textContent = d.top_grade||'—';
+
+chart('riskGradeChart','bar',d.by_grade?.labels,d.by_grade?.values,'Charged-off rate (%)');
+chart('riskVerifyChart','bar',d.by_verification?.labels,d.by_verification?.values,'Charged-off rate (%)');
+chart('riskPurposeChart','bar',d.by_purpose?.labels,d.by_purpose?.values,'Charged-off amount');
+
+}catch(e){
+console.error('Risk loading error:',e);
+}
+}
+
+async function loadLoanBreakdowns(){
+try{
+const d = await getJSON('/api/breakdowns?' + filtersQuery());
+
+chart('fundedGradeChart','bar',d.funded_grade?.labels,d.funded_grade?.values,'Funded amount');
+chart('homeChart','doughnut',d.home?.labels,d.home?.values,'Loans');
+chart('verificationChart','doughnut',d.verification?.labels,d.verification?.values,'Loans');
+
+}catch(e){
+console.error('Breakdown loading error:',e);
+}
+}
+
+// Navigation
+document.querySelectorAll('.nav button').forEach(button=>{
+button.addEventListener('click',()=>{
+document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));
+document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+
+button.classList.add('active');
+document.getElementById(button.dataset.page).classList.add('active');
+
+document.getElementById('pageTitle').textContent = ({
+overview:'Executive Overview',
+loans:'Loan Analysis',
+risk:'Credit Risk Analysis',
+upload:'Import Datasets'
+})[button.dataset.page];
+});
+});
+
+// Filters
+['gradeFilter','statusFilter','purposeFilter','stateFilter'].forEach(id=>{
+document.getElementById(id).addEventListener('change',()=>{
+currentFilters = {
+grade:document.getElementById('gradeFilter').value,
+status:document.getElementById('statusFilter').value,
+purpose:document.getElementById('purposeFilter').value,
+state:document.getElementById('stateFilter').value
+};
+currentPage=1;
+loadDashboard();
+});
+});
+
+document.getElementById('resetFilters').onclick=()=>{
+['gradeFilter','statusFilter','purposeFilter','stateFilter'].forEach(id=>{
+document.getElementById(id).value='';
+});
+currentFilters={};
+currentPage=1;
+loadDashboard();
+};
+
+document.getElementById('refreshBtn').onclick=loadDashboard;
+
+document.getElementById('loanSearch').addEventListener('input',()=>{
+clearTimeout(searchTimer);
+searchTimer=setTimeout(()=>{
+currentPage=1;
+loadLoans();
+},300);
+});
+
+document.getElementById('prevPage').onclick=()=>{
+if(currentPage>1){
+currentPage--;
+loadLoans();
+}
+};
+
+document.getElementById('nextPage').onclick=()=>{
+currentPage++;
+loadLoans();
+};
+
+// CSV upload
+document.getElementById('uploadBtn').onclick = async()=>{
+const file1 = document.getElementById('file1').files[0];
+const file2 = document.getElementById('file2').files[0];
+const message = document.getElementById('uploadMessage');
+const button = document.getElementById('uploadBtn');
+
+if(!file1 || !file2){
+message.textContent='Please select both CSV files.';
+message.className='notice error';
+return;
+}
+
+if(!file1.name.toLowerCase().endsWith('.csv') ||
+!file2.name.toLowerCase().endsWith('.csv')){
+message.textContent='Please select valid CSV files only.';
+message.className='notice error';
+return;
+}
+
+const formData = new FormData();
+formData.append('finance_1',file1);
+formData.append('finance_2',file2);
+
+message.textContent='Uploading and processing CSV files...';
+message.className='notice';
+button.disabled=true;
+button.textContent='Processing...';
+
+try{
+const result = await apiRequest('/api/upload',{
+method:'POST',
+body:formData
+});
+
+message.textContent=result.message || 'CSV files uploaded successfully!';
+message.className='notice success';
+
+currentPage=1;
+await loadDashboard();
+
+}catch(error){
+message.textContent='Upload failed: '+error.message;
+message.className='notice error';
+console.error('CSV upload error:',error);
+
+}finally{
+button.disabled=false;
+button.textContent='Upload and process datasets';
+}
+};
+
+// Initialize dashboard
+loadDashboard();
+</script>
+</body>
+</html>
